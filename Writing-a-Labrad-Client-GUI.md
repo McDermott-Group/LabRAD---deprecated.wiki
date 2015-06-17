@@ -92,3 +92,54 @@ if __name__ == "__main__":
     app = QPCDC(mstr)
     mstr.mainloop() # starts the program loop, so buttons can be pressed, etc.
 ```
+
+### Introduction to LabRAD
+LabRAD stands for Laboratory Rapid Application Development, and was created in the Martinis Group at UCSB.  Chapter 7 of [Markus Ansmann's Thesis](http://web.physics.ucsb.edu/~martinisgroup/theses/Ansmann2009.pdf) gives a good introduction of Labrad, its purpose and benefits, and its inner workings.  At its most basic, Labrad consists of the **labrad manager**, which manages all connections, the **registry**, and a whole bunch of **servers**.  Servers are simply pieces of code that serve some purpose, and connect to the labrad manager to share their functionality.  For example, we might make a server that interacts with a specific model of a diode temperature monitor through GPIB.    Then we might make a TempMaster server that keeps track of all our different models of temperature monitors, and uses them to record the temperature over time.  In this way, if we get a new brand of temperature monitor, we can write a new server to operate it, and point the TempMaster server to use the new model instead of the old one.  When the TempMaster goes to record the temperature for each device, it will send a message to the labrad manager asking it to ping the temperature taking methods of the different temperature monitor device servers, which will in turn issue their appropriate GPIB commands to the actual instruments.  You can begin to see how modular Labrad is, and how easy it is to write a server that many people can then go use without knowing anything about the code behind it.
+
+The methods/functions which can be called by other servers are called **settings**.  Settings have an ID number, as well as a name, and are declared in a class as a normal python function preceded by a decorator (the thing with the @ symbol).  This decorator declares this id and name, followed by definitions of the type for variables that will be passed and the return.  This is in the form of `varName='<type>'`, where `<type>` can be found in the thesis linked above.  This type can include units by using `[<unit>]`.
+```python
+from labrad.server import setting
+@setting(210, "Example Setting Name", foo1='s', foo2='v[V]', returns='s')
+    def setting1(self, c, foo1, foo2=9):
+        c['foo2'] = foo2
+        return foo1+str(foo2['V'])
+```
+This setting can later be called with a function created from the lower case name, like so:
+
+```python
+myStr = cxn.server_name.example_setting_name('some string',12)
+```
+
+Not all servers have settings.  Servers without settings are called **clients**.  The control software we are building, for example, is a client.  It cannot be controlled from other servers.
+
+You might notice that in the setting above, `c` is listed as one of the variables passed to the function, but when we called the function, we did not pass anything for `c`.  This brings us to **contexts**.  Contexts are automatically added to any setting request, and identify where the command is coming from.  The details of contexts are outlined in the thesis, but the key point is they allow a server to remember different things for different servers that connect to them.  For example, if we use a server that controls all power supplies of a certain model, but we have several of these power supplies connected, we may want to remember which power supply to control based on who asks to change the voltage.  Many servers have a `select_device(addr)` setting that allows a server "in a given context" to select a specific power supply, or other device.  From then on, whenever that server is contacted in that context, it will operate on only that device.  Remembering these is easy in code.  Each context is passed as `c`, and is a dictionary into which you can store whatever you need, as seen above.
+
+contexts
+connect to labrad manager
+   for clients
+   for servers
+more about writing each
+
+
+```python
+from twisted.internet.defer import inlineCallbacks, returnValue
+@inlineCallbacks
+    def refreshDevices(self):
+```
+
+
+There are some special servers that have already been created to make things easy:
+
+**gpib_server.py** 
+
+**gpib_device_manager.py**
+
+**SIM900_server.py**
+
+**labradnode**
+
+**Explorer**
+
+**Registry Editor**
+
+### Adding Labrad to our client
