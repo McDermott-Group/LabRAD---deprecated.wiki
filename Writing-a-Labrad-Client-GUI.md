@@ -258,6 +258,11 @@ There are some special servers that have already been created to make things eas
 **SIM900_server.py**
 
 **labradnode**
+The node is a server that allows you to start other servers.  For example, the ADR program has on the order of 10 servers it needs to run, but we don't want to have to open each one before using it, so I put a script in the beginning to open all of them.  The node server is started by typing `twistd.py labradnode` into a cmd window.  Once it is started, we can send commands to it to start servers:
+```python
+cxn.node_name.start('some server name')
+```
+The node server knows about servers by looking in directories listed in the *registry*.  See below for more on that.  At the top of each of your servers, you should include a comment that looks like this:
 ```python
 """
 ### BEGIN NODE INFO
@@ -274,6 +279,7 @@ timeout = 5
 ### END NODE INFO
 """
 ```
+This tells the node server important info about the server and how to open it.  More information can be found [here](https://github.com/martinisgroup/pylabrad/wiki/The-Node).
 
 **Explorer**
 
