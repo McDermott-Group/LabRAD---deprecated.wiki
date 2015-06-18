@@ -258,6 +258,22 @@ There are some special servers that have already been created to make things eas
 **SIM900_server.py**
 
 **labradnode**
+```python
+"""
+### BEGIN NODE INFO
+[info]
+name = GPIB Device Manager
+version = 1.3
+description = Manages discovery and lookup of GPIB devices
+[startup]
+cmdline = %PYTHON% %FILE%
+timeout = 20
+[shutdown]
+message = 987654321
+timeout = 5
+### END NODE INFO
+"""
+```
 
 **Explorer**
 
