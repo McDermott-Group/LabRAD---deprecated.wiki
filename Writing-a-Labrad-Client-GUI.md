@@ -181,22 +181,73 @@ Most of the servers you write, however, will inherit from LabradServer (or GPIBM
 
 OK, let's add some labrad functionality to our program.  Namely, we will want to to change the bias voltage going into the QPC for each point we choose.  To do so, we add the following to our program:
 
+```python
+from labrad.server import inlineCallbacks, returnValue
+```
+```python
+class QPCDC(object):#Tkinter.Tk):
+    name = 'QPC DC Measurments'
+    ID = 6117
+    
+    def __init__(self,parent,peripheralDict):
+        self.parent = parent
+        self.periphs = peripheralDict
+        #initialize and start measurement loop
+        self.connect()
+        self.initializeWindow()
+    @inlineCallbacks
+    def connect(self,cxn=None):
+        """Connects to labrad, loads the last 20 log messages, and starts listening for messages from the adr server."""
+        if cxn == None:
+            #make an asynchronous connection to LabRAD
+            from labrad.wrappers import connectAsync
+            self.cxn = yield connectAsync(name = self.name)
+        else:self.cxn = cxn
+        self.voltageSource = self.cxn[ self.periphs['Voltage Source'][0] ] # select the voltage source server
+        yield self.voltageSource.select_device( self.periphs['Voltage Source'][1] ) # select the address of the device
+```
+There are several pieces of the above code worth pointing out.  The `name` and `ID` at the top are necessary for connecting to Labrad and will be displayed in the Labrad Manager upon connection.  The `peripheralDict` is added in as an easy way to pass the GPIB addresses of peripherals we will connect to.
 
+Notice the `yield` statement.  This is not a generator as you may have used them, but rather a feature of the twisted framework.  Normally, calls to a different server return a _Deferred Object_, meaning the value is not stored in the variable until later, when the function called is finished.  Meanwhile, the rest of your program will be executed as normal.  In other words, the program does not wait for the call to finish before moving on.  `yield` forces the program to wait until the call has finished, and the proper value is stored in your variable, before going on.  To use a `yield` statement in this way, one needs to add the decorator `@inlineCallbacks` to the function, as seen above.  Note that if you have inlineCallbacks, you need to use `returnValue()` instead of just `return`.  With our voltageSource defined, the statement we used above to set the voltage will now control the device!
 
-contexts
-connect to labrad manager
-   for clients
-   for servers
-more about writing each
-reactor
-
+I mentioned previously that we would use a different method to connect to labrad.  This way is easily seen in the code above.  We need to use this way here because it does not interfere with the reactor, which the other way does.  The **reactor** can be though of as the main loop that runs the whole program.  It keeps track of all the events that happen, etc.  When we first made our GUI, we used `mstr.mainloop()` to start the Tkinter reactor.  Labrad has a base on the asynchronous framework "twisted," which has its own set of reactors.  Fortunately, it is easy to use the twisted reactors with Tkinter by changing the following code:
 
 ```python
-from twisted.internet.defer import inlineCallbacks, returnValue
-@inlineCallbacks
-    def refreshDevices(self):
+from twisted.internet import tksupport, reactor
+```
+```python
+if __name__ == "__main__":
+    peripheralDict = {  'Voltage Source':['SIM928 Server','SIM900 SRS Mainframe - GPIB0::2::SIM900::4'] } #{'device',['name','addr']}
+    mstr = Tkinter.Tk()
+    tksupport.install(mstr)
+    app = QPCDC(mstr,peripheralDict)
+    reactor.run()
+```
+```python
+class QPCDC(object):
+    def _quit(self):
+        """ called when the window is closed."""
+        self.parent.quit()     # stops mainloop
+        self.parent.destroy()  # this is necessary on Windows to prevent
+                               # Fatal Python Error: PyEval_RestoreThread: NULL tstate
+        reactor.stop()   # this is the new part!
 ```
 
+Congratulations, you have made an app to control a real instrument, and plot data!  Getting the resulting conduction through the QPC (using a Lab Brick) is not hard, but it would involve another library, so we just made it plot a line instead.
+
+Before I let you go, I want to make a quick note about **packets**.  Continuously connecting to a server and calling its settings takes more data than necessary.  If you know you will call a bunch of settings on a single server in a row, we can use packets.  Packets simply group all the calls together to save bandwidth.  An example using a packet would look like:
+```python
+p = yield self.client.server_name.packet()
+p.address(channel)
+p.timeout(Value(1,'s'))
+p.write('*CLS').write('*IDN?').read()
+resp = yield p.send()
+name = resp['read']    # if there are multiple 'read's, this will return a list (in order)
+```
+
+OK, that just about wraps up the labrad introduction.  Below are some servers that have already been created to make things easy for you!
+
+### Labrad Servers
 
 There are some special servers that have already been created to make things easy:
 
@@ -211,5 +262,3 @@ There are some special servers that have already been created to make things eas
 **Explorer**
 
 **Registry Editor**
-
-### Adding Labrad to our client
