@@ -1,6 +1,6 @@
 In this tutorial, we will go over the process of making a python program with graphical controls, a plot to display data, and a LabRAD interface to control devices.  To serve as an example, I have taken a program I wrote to take DC measurements of a QPC and split it into parts to make it easy to see what I am doing.  
 
-### Creation of the GUI
+## Creation of the GUI
 There are several python libraries that allow the creation of graphical user interfaces (GUIs), but the only one that comes with the python installation by default is Tkinter.  Basic documentation on the capabilities and available "widgets" can be found [here](http://effbot.org/tkinterbook/tkinter-index.htm).
 
 Here is some basic code to make the GUI we want.
@@ -145,7 +145,7 @@ self.parent.after(1000,self.takeData) # this uses ms instead of sec
 ```
 Once we integrate Labrad, there will be a different way to do this.
 
-### Introduction to LabRAD
+## Introduction to LabRAD
 LabRAD stands for Laboratory Rapid Application Development, and was created in the Martinis Group at UCSB.  Chapter 7 of [Markus Ansmann's Thesis](http://web.physics.ucsb.edu/~martinisgroup/theses/Ansmann2009.pdf) gives a good introduction of Labrad, its purpose and benefits, and its inner workings.  At its most basic, Labrad consists of the **labrad manager**, which manages all connections, the **registry**, and a whole bunch of **servers**.  Servers are simply pieces of code that serve some purpose, and connect to the labrad manager to share their functionality.  For example, we might make a server that interacts with a specific model of a diode temperature monitor through GPIB.    Then we might make a TempMaster server that keeps track of all our different models of temperature monitors, and uses them to record the temperature over time.  In this way, if we get a new brand of temperature monitor, we can write a new server to operate it, and point the TempMaster server to use the new model instead of the old one.  When the TempMaster goes to record the temperature for each device, it will send a message to the labrad manager asking it to ping the temperature taking methods of the different temperature monitor device servers, which will in turn issue their appropriate GPIB commands to the actual instruments.  You can begin to see how modular Labrad is, and how easy it is to write a server that many people can then go use without knowing anything about the code behind it.
 
 The methods/functions which can be called by other servers are called **settings**.  Settings have an ID number, as well as a name, and are declared in a class as a normal python function preceded by a decorator (the thing with the @ symbol).  This decorator declares this id and name, followed by definitions of the type for variables that will be passed and the return.  This is in the form of `varName='<type>'`, where `<type>` can be found in the thesis linked above.  This type can include units by using `[<unit>]`.
@@ -247,17 +247,17 @@ name = resp['read']    # if there are multiple 'read's, this will return a list 
 
 OK, that just about wraps up the labrad introduction.  Below are some servers that have already been created to make things easy for you!
 
-### Labrad Servers
+## Labrad Servers
 
 There are some special servers that have already been created to make things easy:
 
-**gpib_server.py** 
+###gpib_server.py, gpib_device_manager.py
+The gpib_server and gpib_device_manager both were developed by the Martinis Group (and slightly modified by myself), and work together to help control GPIB devices.  gpib_server uses the visa library to detect what devices are connected, and eventually, send the write, read, and query commands to the physical devices.  When devices are connected, the address is sent to the gpib_device_manager, which queries the IDN of the devices and keeps it on record with the address.  Then, whenever a device server is started, if the device name matches the first two parts of the IDN, that server will automatically be able to talk with the physical device.
 
-**gpib_device_manager.py**
+###SIM900_server.py
+Unfortunately, the SIM900 and all its modules hide behind a single GPIB address.  To get around this, I wrote this server to create an address for each module, in the form of GPIB0::4::SIM900::7, where the 4 represents the SIM900 GPIB address, and the 7 represents the slot number of the module.  The object representing the visa device is also modified so that it automatically connects to the correct model, and when the gpib_device_manager tries to identify the device, it is automatically directed to the modified device.  In other words, this server makes it look like each SIM900 module has its own address and can be treated like any other GPIB device.  Note that you will need to use select_device to select which SIM900 you want to use.
 
-**SIM900_server.py**
-
-**labradnode**
+###labradnode
 The node is a server that allows you to start other servers.  For example, the ADR program has on the order of 10 servers it needs to run, but we don't want to have to open each one before using it, so I put a script in the beginning to open all of them.  The node server is started by typing `twistd.py labradnode` into a cmd window.  Once it is started, we can send commands to it to start servers:
 ```python
 cxn.node_name.start('some server name')
@@ -281,6 +281,14 @@ timeout = 5
 ```
 This tells the node server important info about the server and how to open it.  More information can be found [here](https://github.com/martinisgroup/pylabrad/wiki/The-Node).
 
-**Explorer**
+###Explorer
+The explorer is a great tool for debugging, as it is a simple GUI that allows you to call any settings on any active servers.  Simply right click on the server to create a packet, then add settings, and right click to send it.  Then click on each setting in the lowest box to view the response.
 
-**Registry Editor**
+###Registry Editor
+The registry is a simple way to store parameters, settings (not the function kind), etc. in a central place.  For example, the GPIB addresses for a bunch of devices, and other ADR Settings, are stored here.  The path to the registry is set in the labrad.ini file in the same directory from which the labrad manager is opened.  For our lab, this will be on the AFS drive under "Labrad Registry."  The registry editor is an easy way to edit these files with a GUI, but getting the information in code will look something like this:
+```python
+ADR_SETTINGS_PATH = ['','ADR Settings','ADR Square']
+reg = self.client.registry # or cxn.registry
+yield reg.cd(ADR_SETTINGS_PATH)
+addr = yield reg.get('Power Supply GPIB Address')
+```
