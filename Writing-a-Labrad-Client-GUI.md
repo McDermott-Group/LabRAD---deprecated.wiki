@@ -1,3 +1,4 @@
+![Screenshot](https://raw.githubusercontent.com/roboguy222/McDermott-Group/master/wiki/QPC_DC_pic.png)
 In this tutorial, we will go over the process of making a python program with graphical controls, a plot to display data, and a LabRAD interface to control devices.  To serve as an example, I have taken a program I wrote to take DC measurements of a QPC and split it into parts to make it easy to see what I am doing.  
 
 ## Creation of the GUI
