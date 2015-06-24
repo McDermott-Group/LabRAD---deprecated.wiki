@@ -1,1 +1,1 @@
-Please find *readme.txt* file in *LabRAD\Install* folder and follow the instructions found there. The file also includes some examples of the desired package configuration.
+Please find readme.txt file in LabRAD\Install folder and follow the instructions found there. The file also includes some examples of the desired package configuration.
