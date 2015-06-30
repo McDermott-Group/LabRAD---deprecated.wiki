@@ -5,6 +5,6 @@ Here are some online resources that could be helpful to get started with LabRAD 
 * [PyLabRAD Wiki](https://github.com/LabRAD/pylabrad/wiki)
 * [AMOLabRAD Wiki (Unofficial LabRAD Guide)](https://github.com/AMOLabRAD/AMOLabRAD/wiki)
 
-When you write the code, please follow the good programming practices. Before writing any code please get familiar with [Style Guide for Python Code](https://www.python.org/dev/peps/pep-0008/).
+When you write the code, please follow the good programming practices. Before writing any code please familiarize yourself with [Style Guide for Python Code](https://www.python.org/dev/peps/pep-0008/).
 
 Source code for a great collection of LabRAD servers could be found on the [Martinis Group GitHub](https://github.com/martinisgroup).
