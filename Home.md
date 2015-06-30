@@ -4,3 +4,5 @@ Here are some online resources that could be helpful to get started with LabRAD 
 * [LabRAD Wiki](http://sourceforge.net/p/labrad/wiki/Home)
 * [PyLabRAD Wiki](https://github.com/LabRAD/pylabrad/wiki)
 * [AMOLabRAD Wiki (Unofficial LabRAD Guide)](https://github.com/AMOLabRAD/AMOLabRAD/wiki)
+
+When you write the code, please follow the good programming practices. Before writing any code please get familiar with [Style Guide for Python Code](https://www.python.org/dev/peps/pep-0008/).
